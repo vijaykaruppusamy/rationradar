@@ -35,3 +35,31 @@ exports.getNotifications = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+
+// GET /api/users/favourites
+exports.getFavourites = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).populate({
+      path: 'favouriteShops',
+      match: { verified: true },
+      select: 'name address area location timings crowdLevel isClosedToday',
+    });
+    res.json({ favourites: user.favouriteShops });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// PATCH /api/users/notifications/read-all
+exports.markAllRead = async (req, res) => {
+  try {
+    const Notification = require('../models/Notification');
+    const result = await Notification.updateMany(
+      { user: req.user._id, read: false },
+      { read: true }
+    );
+    res.json({ message: 'All notifications marked as read', updated: result.modifiedCount });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};

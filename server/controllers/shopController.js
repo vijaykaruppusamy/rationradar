@@ -115,3 +115,78 @@ exports.verifyShop = async (req, res) => {
     res.status(500).json({ message: 'Invalid shop id' });
   }
 };
+
+const ITEMS = ['rice', 'sugar', 'dal', 'oil', 'wheat'];
+
+// GET /api/shops/nearby?lat=9.92&lng=78.11&radius=5   (public, radius in km)
+exports.getNearbyShops = async (req, res) => {
+  try {
+    if (req.query.lat === undefined || req.query.lng === undefined) {
+      return res.status(400).json({ message: 'lat and lng are required' });
+    }
+
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const radius = req.query.radius === undefined ? 5 : Number(req.query.radius);
+
+    if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return res.status(400).json({ message: 'Invalid lat or lng' });
+    }
+    if (isNaN(radius) || radius <= 0 || radius > 50) {
+      return res.status(400).json({ message: 'radius must be between 1 and 50 km' });
+    }
+
+    const results = await Shop.aggregate([
+      {
+        $geoNear: {
+          near: { type: 'Point', coordinates: [lng, lat] }, // [longitude, latitude]
+          distanceField: 'distance', // metres
+          maxDistance: radius * 1000,
+          spherical: true,
+          query: { verified: true },
+        },
+      },
+      { $limit: 50 },
+      {
+        $lookup: {
+          from: 'stocks',
+          localField: '_id',
+          foreignField: 'shop',
+          as: 'stockRows',
+        },
+      },
+    ]);
+
+    const shops = results.map((s) => {
+      const byItem = {};
+      s.stockRows.forEach((r) => (byItem[r.item] = r));
+
+      const stock = {};
+      ITEMS.forEach((item) => {
+        stock[item] = {
+          status: byItem[item] ? byItem[item].status : 'out',
+          lastUpdated: byItem[item] ? byItem[item].updatedAt : null,
+        };
+      });
+
+      return {
+        id: s._id,
+        name: s.name,
+        address: s.address,
+        area: s.area,
+        location: s.location,
+        timings: s.timings,
+        holidays: s.holidays,
+        isClosedToday: s.isClosedToday,
+        crowdLevel: s.crowdLevel,
+        distanceKm: Math.round((s.distance / 1000) * 100) / 100,
+        availableCount: ITEMS.filter((i) => stock[i].status === 'available').length,
+        stock,
+      };
+    });
+
+    res.json({ count: shops.length, shops });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
