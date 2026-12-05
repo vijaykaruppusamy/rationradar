@@ -2,6 +2,7 @@ const Shop = require('../models/Shop');
 const Stock = require('../models/Stock');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
+const Report = require('../models/Report');
 
 const ITEMS = ['rice', 'sugar', 'dal', 'oil', 'wheat'];
 const STATUSES = ['available', 'low', 'out'];
@@ -70,6 +71,14 @@ exports.updateStock = async (req, res) => {
       )
     );
 
+    const availableItems = items.filter((i) => i.status === 'available').map((i) => i.item);
+    if (availableItems.length) {
+      await Report.updateMany(
+        { shop: shop._id, item: { $in: availableItems }, type: 'out_of_stock', resolved: false },
+        { resolved: true }
+      );
+    }
+
     let notified = 0;
     if (newlyAvailable.length && shop.verified) {
       notified = await notifyFavourites(shop, newlyAvailable);
@@ -102,6 +111,11 @@ exports.stockArrived = async (req, res) => {
           { upsert: true, new: true, setDefaultsOnInsert: true }
         )
       )
+    );
+
+    await Report.updateMany(
+      { shop: shop._id, item: { $in: items }, type: 'out_of_stock', resolved: false },
+      { resolved: true }
     );
 
     const notified = shop.verified ? await notifyFavourites(shop, items) : 0;
@@ -144,6 +158,10 @@ exports.getShopStock = async (req, res) => {
 
     res.json({ shop: { id: shop._id, name: shop.name }, stock });
   } catch (err) {
-    res.status(500).json({ message: 'Invalid shop id' });
+    console.error('getShopStock error:', err);
+    if (err.name === 'CastError') {
+      return res.status(400).json({ message: 'Invalid shop id' });
+    }
+    res.status(500).json({ message: err.message });
   }
 };
