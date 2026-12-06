@@ -6,9 +6,23 @@
     "logout": "Logout",
     "myShop": "My Shop"
   },
-  "home": {
+    "home": {
     "title": "Nearby ration shops",
-    "subtitle": "Check stock before you travel."
+    "subtitle": "Check stock before you travel.",
+    "radius": "Radius",
+    "locating": "Finding your location...",
+    "defaultLoc": "Location not available. Showing Madurai.",
+    "none": "No verified shops found in this radius.",
+    "loading": "Loading shops..."
+  },
+  "shops": {
+    "away": "km away",
+    "closed": "Closed today",
+    "open": "Open",
+    "crowd": "Crowd",
+    "available": "available",
+    "noUpdate": "Not updated yet",
+    "updated": "Updated"
   },
   "login": {
     "title": "Login",
