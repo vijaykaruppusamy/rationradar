@@ -1,8 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import LanguageToggle from './LanguageToggle';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -11,23 +14,24 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="bg-green-700 text-white px-4 py-3 flex items-center justify-between">
+    <nav className="bg-green-700 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
       <Link to="/" className="font-bold text-lg">
-        RationRadar
+        {t('appName')}
       </Link>
-      <div className="flex items-center gap-4 text-sm">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <LanguageToggle />
         {user ? (
           <>
-            {user.role === 'owner' && <Link to="/owner">My Shop</Link>}
-            <span>{user.name}</span>
+            {user.role === 'owner' && <Link to="/owner">{t('nav.myShop')}</Link>}
+            <span className="hidden sm:inline">{user.name}</span>
             <button onClick={handleLogout} className="bg-white text-green-700 px-3 py-1 rounded">
-              Logout
+              {t('nav.logout')}
             </button>
           </>
         ) : (
           <>
-            <Link to="/login">Login</Link>
-            <Link to="/register">Register</Link>
+            <Link to="/login">{t('nav.login')}</Link>
+            <Link to="/register">{t('nav.register')}</Link>
           </>
         )}
       </div>

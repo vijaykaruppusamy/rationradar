@@ -1,0 +1,38 @@
+{
+  "appName": "RationRadar",
+  "nav": {
+    "login": "Login",
+    "register": "Register",
+    "logout": "Logout",
+    "myShop": "My Shop"
+  },
+  "home": {
+    "title": "Nearby ration shops",
+    "subtitle": "Check stock before you travel."
+  },
+  "login": {
+    "title": "Login",
+    "phone": "Phone number",
+    "password": "Password",
+    "submit": "Login",
+    "wait": "Please wait...",
+    "noAccount": "Don't have an account?",
+    "failed": "Login failed"
+  },
+  "register": {
+    "title": "Register",
+    "name": "Name",
+    "phone": "10-digit phone",
+    "password": "Password (min 6)",
+    "customer": "Customer",
+    "owner": "Ration shop owner",
+    "submit": "Register",
+    "wait": "Please wait...",
+    "haveAccount": "Already have an account?",
+    "failed": "Registration failed"
+  },
+  "owner": {
+    "title": "Owner Dashboard",
+    "welcome": "Welcome, {{name}}. Stock controls will appear here."
+  }
+}
