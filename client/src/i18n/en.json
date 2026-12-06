@@ -31,8 +31,46 @@
     "haveAccount": "Already have an account?",
     "failed": "Registration failed"
   },
-  "owner": {
+    "owner": {
     "title": "Owner Dashboard",
-    "welcome": "Welcome, {{name}}. Stock controls will appear here."
+    "welcome": "Welcome, {{name}}.",
+    "loading": "Loading...",
+    "noShopTitle": "Register your ration shop",
+    "pendingNote": "Your shop is waiting for admin approval. Customers can see it only after approval.",
+    "shopCode": "Shop code (e.g. MDU-004)",
+    "shopName": "Shop name",
+    "address": "Address",
+    "area": "Area",
+    "useLocation": "Use my current location",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "createShop": "Create shop",
+    "stockTitle": "Stock status",
+    "arrived": "New stock arrived (all items)",
+    "crowdTitle": "Crowd level",
+    "closedToday": "Shop closed today",
+    "reportsTitle": "Customer reports",
+    "noReports": "No open reports.",
+    "reportedOut": "reported out of stock",
+    "updated": "Updated",
+    "saved": "Saved",
+    "failed": "Something went wrong"
+  },
+  "items": {
+    "rice": "Rice",
+    "sugar": "Sugar",
+    "dal": "Dal",
+    "oil": "Oil",
+    "wheat": "Wheat"
+  },
+  "status": {
+    "available": "Available",
+    "low": "Low",
+    "out": "Out"
+  },
+  "crowd": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
   }
 }
