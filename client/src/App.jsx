@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import OwnerDashboard from './pages/OwnerDashboard';
 import ShopDetails from './pages/ShopDetails';
+import AdminPanel from './pages/AdminPanel';
 
 export default function App() {
   return (
@@ -21,6 +22,14 @@ export default function App() {
           element={
             <ProtectedRoute roles={['owner']}>
               <OwnerDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute roles={['admin']}>
+              <AdminPanel />
             </ProtectedRoute>
           }
         />

@@ -25,6 +25,7 @@ export default function Navbar() {
           <>
             {user.role !== 'owner' && <NotificationBell />}
             {user.role === 'owner' && <Link to="/owner">{t('nav.myShop')}</Link>}
+            {user.role === 'admin' && <Link to="/admin">{t('nav.admin')}</Link>}
             <span className="hidden sm:inline">{user.name}</span>
             <button onClick={handleLogout} className="bg-white text-green-700 px-3 py-1 rounded">
               {t('nav.logout')}

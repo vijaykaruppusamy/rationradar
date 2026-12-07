@@ -6,13 +6,15 @@ const {
   updateMyShop,
   verifyShop,
   getNearbyShops,
+  getAllShopsAdmin,
 } = require('../controllers/shopController');
 const { protect, authorize } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Public (specific routes BEFORE /:id)
+// Specific routes BEFORE /:id
 router.get('/nearby', getNearbyShops);
+router.get('/admin/all', protect, authorize('admin'), getAllShopsAdmin);
 
 // Owner routes
 router.post('/', protect, authorize('owner'), createShop);

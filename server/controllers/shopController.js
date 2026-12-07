@@ -190,3 +190,15 @@ exports.getNearbyShops = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+
+// GET /api/shops/admin/all (admin) - all shops incl. pending
+exports.getAllShopsAdmin = async (req, res) => {
+  try {
+    const shops = await Shop.find()
+      .populate('owner', 'name phone')
+      .sort({ verified: 1, createdAt: -1 });
+    res.json({ count: shops.length, shops });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};

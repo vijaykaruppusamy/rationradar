@@ -4,7 +4,8 @@
     "login": "Login",
     "register": "Register",
     "logout": "Logout",
-    "myShop": "My Shop"
+    "myShop": "My Shop",
+    "admin": "Admin"
   },
     "home": {
     "title": "Nearby ration shops",
@@ -112,5 +113,18 @@
     "markAll": "Mark all read",
     "empty": "No notifications yet.",
     "bell": "Notifications"
+  },
+    "admin": {
+    "title": "Admin Panel",
+    "pending": "Pending approval",
+    "all": "All shops",
+    "approve": "Approve",
+    "unverify": "Un-verify",
+    "verified": "Verified",
+    "pendingBadge": "Pending",
+    "owner": "Owner",
+    "none": "No shops here.",
+    "loading": "Loading...",
+    "failed": "Action failed"
   }
 }
