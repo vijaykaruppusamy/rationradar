@@ -106,5 +106,11 @@
     "low": "Low",
     "medium": "Medium",
     "high": "High"
+  },
+    "notif": {
+    "title": "Notifications",
+    "markAll": "Mark all read",
+    "empty": "No notifications yet.",
+    "bell": "Notifications"
   }
 }

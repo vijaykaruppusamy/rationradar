@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import LanguageToggle from './LanguageToggle';
+import NotificationBell from './NotificationBell';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -22,6 +23,7 @@ export default function Navbar() {
         <LanguageToggle />
         {user ? (
           <>
+            {user.role !== 'owner' && <NotificationBell />}
             {user.role === 'owner' && <Link to="/owner">{t('nav.myShop')}</Link>}
             <span className="hidden sm:inline">{user.name}</span>
             <button onClick={handleLogout} className="bg-white text-green-700 px-3 py-1 rounded">
