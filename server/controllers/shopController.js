@@ -59,7 +59,7 @@ exports.getMyShop = async (req, res) => {
 // GET /api/shops/:id (public)
 exports.getShopById = async (req, res) => {
   try {
-    const shop = await Shop.findById(req.params.id).populate('owner', 'name phone');
+   const shop = await Shop.findById(req.params.id).populate('owner', 'name');
     if (!shop || !shop.verified) {
       return res.status(404).json({ message: 'Shop not found' });
     }

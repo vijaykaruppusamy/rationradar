@@ -15,14 +15,34 @@
     "none": "No verified shops found in this radius.",
     "loading": "Loading shops..."
   },
-  "shops": {
+    "shops": {
     "away": "km away",
     "closed": "Closed today",
     "open": "Open",
     "crowd": "Crowd",
     "available": "available",
     "noUpdate": "Not updated yet",
-    "updated": "Updated"
+    "updated": "Updated",
+    "details": "Shop details",
+    "back": "Back",
+    "timings": "Timings",
+    "holidays": "Weekly holidays",
+    "none": "None",
+    "address": "Address",
+    "stockTitle": "Stock status",
+    "item": "Item",
+    "status": "Status",
+    "report": "Report out of stock",
+    "reported": "Report submitted. Thank you!",
+    "reportCount": "{{count}} of {{threshold}} reports",
+    "autoOut": "Marked as out of stock based on reports.",
+    "alreadyReported": "You already reported this recently.",
+    "loginToReport": "Login as a customer to report stock.",
+    "fav": "Add to favourites",
+    "unfav": "Remove from favourites",
+    "loginToFav": "Login to save favourites",
+    "notFound": "Shop not found",
+    "loading": "Loading..."
   },
   "login": {
     "title": "Login",

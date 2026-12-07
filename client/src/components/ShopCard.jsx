@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 
 const ITEMS = ['rice', 'sugar', 'dal', 'oil', 'wheat'];
 const COLOR = {
@@ -56,6 +57,13 @@ export default function ShopCard({ shop, onSelect, selected }) {
           {shop.availableCount}/5 {t('shops.available')}
         </span>
       </div>
+            <Link
+        to={`/shop/${shop.id}`}
+        onClick={(e) => e.stopPropagation()}
+        className="inline-block mt-2 text-sm text-green-700 underline"
+      >
+        {t('shops.details')} &rarr;
+      </Link>
 
       <p className="text-xs text-gray-400 mt-1">
         {latest ? `${t('shops.updated')}: ${new Date(latest).toLocaleString()}` : t('shops.noUpdate')}
