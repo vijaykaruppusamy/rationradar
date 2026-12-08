@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import ShopForm from '../components/ShopForm';
+import OwnerAnalytics from '../components/OwnerAnalytics';
 
 const ITEMS = ['rice', 'sugar', 'dal', 'oil', 'wheat'];
 const STATUSES = ['available', 'low', 'out'];
@@ -15,7 +16,7 @@ const ACTIVE = {
 
 export default function OwnerDashboard() {
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [shop, setShop] = useState(null);
   const [stock, setStock] = useState({});
@@ -191,6 +192,8 @@ export default function OwnerDashboard() {
           </ul>
         )}
       </section>
+
+      <OwnerAnalytics key={i18n.language} />
     </div>
   );
 }

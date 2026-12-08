@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
+import AdminAnalytics from '../components/AdminAnalytics';
 
 function ShopRow({ shop, onToggle, t }) {
   return (
@@ -37,10 +38,11 @@ function ShopRow({ shop, onToggle, t }) {
 }
 
 export default function AdminPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [shops, setShops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const load = async () => {
     try {
@@ -63,6 +65,7 @@ export default function AdminPanel() {
     try {
       await api.patch(`/shops/${shop._id}/verify`, { verified: !shop.verified });
       await load();
+      setRefreshKey((k) => k + 1);
     } catch {
       setError(t('admin.failed'));
     }
@@ -76,6 +79,8 @@ export default function AdminPanel() {
     <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
       <h1 className="text-2xl font-bold">{t('admin.title')}</h1>
       {error && <p className="bg-red-100 text-red-700 p-2 rounded text-sm">{error}</p>}
+
+      <AdminAnalytics key={`${refreshKey}-${i18n.language}`} />
 
       <section className="space-y-2">
         <h2 className="font-bold">

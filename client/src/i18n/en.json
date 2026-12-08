@@ -126,5 +126,35 @@
     "none": "No shops here.",
     "loading": "Loading...",
     "failed": "Action failed"
+  },
+    "analytics": {
+    "title": "Analytics",
+    "views": "Shop views",
+    "openReports": "Open reports",
+    "totalReports": "Total reports",
+    "favourites": "Favourited by",
+    "stockPie": "Stock summary",
+    "totalShops": "Total shops",
+    "verified": "Verified",
+    "pending": "Pending",
+    "customers": "Customers",
+    "owners": "Owners",
+    "byArea": "Shops by area",
+    "count": "Shops"
+  },
+      "analytics": {
+    "title": "Analytics",
+    "views": "Shop views",
+    "openReports": "Open reports",
+    "totalReports": "Total reports",
+    "favourites": "Favourited by",
+    "stockPie": "Stock summary",
+    "totalShops": "Total shops",
+    "verified": "Verified",
+    "pending": "Pending",
+    "customers": "Customers",
+    "owners": "Owners",
+    "byArea": "Shops by area",
+    "count": "Shops"
   }
 }
