@@ -17,7 +17,11 @@ const app = express();
 connectDB();
 
 app.use(helmet());
-app.use(cors());
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',') : true,
+  })
+);
 app.use(express.json());
 app.use(morgan('dev'));
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 300 }));
@@ -25,6 +29,8 @@ app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 300 }));
 app.get('/', (req, res) => {
   res.json({ message: 'RationRadar API running' });
 });
+
+app.get('/health', (req, res) => res.json({ ok: true }));
 
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/shops', require('./routes/shopRoutes'));
