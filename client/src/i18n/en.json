@@ -112,7 +112,8 @@
     "title": "Notifications",
     "markAll": "Mark all read",
     "empty": "No notifications yet.",
-    "bell": "Notifications"
+      "bell": "Notifications",
+      "stockArrived": "{{items}} stock has arrived!"
   },
     "admin": {
     "title": "Admin Panel",
@@ -156,5 +157,24 @@
     "owners": "Owners",
     "byArea": "Shops by area",
     "count": "Shops"
+  },
+    "common": {
+    "loading": "Loading...",
+    "retry": "Try again",
+    "error": "Something went wrong. Please try again."
+  },
+  "fav": {
+    "title": "My favourite shops",
+    "empty": "No favourites yet. Open a shop and tap the heart.",
+    "view": "View shop",
+    "remove": "Remove"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist.",
+    "home": "Go to home"
+  },
+  "nav2": {
+    "favourites": "Favourites"
   }
 }

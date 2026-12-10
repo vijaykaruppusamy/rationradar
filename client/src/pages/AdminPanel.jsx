@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import AdminAnalytics from '../components/AdminAnalytics';
+import Spinner from '../components/Spinner';
 
 function ShopRow({ shop, onToggle, t }) {
   return (
@@ -71,7 +72,7 @@ export default function AdminPanel() {
     }
   };
 
-  if (loading) return <p className="p-6">{t('admin.loading')}</p>;
+   if (loading) return <Spinner />;
 
   const pending = shops.filter((s) => !s.verified);
 

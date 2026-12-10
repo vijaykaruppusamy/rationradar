@@ -2,6 +2,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 
+const STOCK_ITEMS = ['rice', 'sugar', 'dal', 'oil', 'wheat'];
+
+const getStockArrivalItems = (notification) => {
+  if (notification.kind === 'stock_arrived' && Array.isArray(notification.items)) {
+    return notification.items;
+  }
+
+  const match = notification.message.match(/^(?:.*?:\s*)?(.+?)\s+stock\s+vandhuduchu!?$/i);
+  if (!match) return null;
+
+  const items = match[1].split(/,\s*/).map((item) => item.trim());
+  return items.every((item) => STOCK_ITEMS.includes(item)) ? items : null;
+};
+
 export default function NotificationBell() {
   const { t } = useTranslation();
   const [items, setItems] = useState([]);
@@ -49,6 +63,17 @@ export default function NotificationBell() {
     }
   };
 
+  const formatMessage = (notification) => {
+    const stockItems = getStockArrivalItems(notification);
+    if (!stockItems?.length || !stockItems.every((item) => STOCK_ITEMS.includes(item))) {
+      return notification.message;
+    }
+
+    return t('notif.stockArrived', {
+      items: stockItems.map((item) => t(`items.${item}`)).join(', '),
+    });
+  };
+
   return (
     <div className="relative" ref={boxRef}>
       <button
@@ -85,7 +110,7 @@ export default function NotificationBell() {
                     n.read ? 'bg-white' : 'bg-green-50'
                   }`}
                 >
-                  <p>{n.message}</p>
+                  <p>{formatMessage(n)}</p>
                   <p className="text-xs text-gray-500 mt-1">
                     {new Date(n.createdAt).toLocaleString()}
                   </p>

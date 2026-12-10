@@ -43,6 +43,9 @@ export default defineConfig({
   server: {
     proxy: { '/api': 'http://localhost:5000' },
   },
+  build: {
+    chunkSizeWarningLimit: 900,
+  },
   preview: {
     proxy: { '/api': 'http://localhost:5000' },
   },

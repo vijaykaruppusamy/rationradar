@@ -5,6 +5,8 @@ const notificationSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     shop: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop' },
     message: { type: String, required: true },
+    kind: { type: String },
+    items: [{ type: String }],
     read: { type: Boolean, default: false },
   },
   { timestamps: true }

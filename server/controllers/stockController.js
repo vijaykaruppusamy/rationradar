@@ -27,7 +27,13 @@ const notifyFavourites = async (shop, items) => {
   if (recent) return 0;
 
   await Notification.insertMany(
-    users.map((u) => ({ user: u._id, shop: shop._id, message }))
+    users.map((u) => ({
+      user: u._id,
+      shop: shop._id,
+      message,
+      kind: 'stock_arrived',
+      items,
+    }))
   );
   return users.length;
 };

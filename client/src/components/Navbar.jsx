@@ -24,6 +24,7 @@ export default function Navbar() {
         {user ? (
           <>
             {user.role !== 'owner' && <NotificationBell />}
+                        {user.role !== 'owner' && <Link to="/favourites">{t('nav2.favourites')}</Link>}
             {user.role === 'owner' && <Link to="/owner">{t('nav.myShop')}</Link>}
             {user.role === 'admin' && <Link to="/admin">{t('nav.admin')}</Link>}
             <span className="hidden sm:inline">{user.name}</span>

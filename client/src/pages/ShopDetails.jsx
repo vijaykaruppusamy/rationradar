@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+import Spinner from '../components/Spinner';
 
 const STATUS_STYLE = {
   available: 'bg-green-100 text-green-800',
@@ -91,7 +92,7 @@ export default function ShopDetails() {
     }
   };
 
-  if (loading) return <p className="p-6">{t('shops.loading')}</p>;
+  if (loading) return <Spinner />;
   if (notFound || !shop) {
     return (
       <div className="p-6">
@@ -135,7 +136,7 @@ export default function ShopDetails() {
               <b className="text-green-700">{t('shops.open')}</b>
             )}
           </p>
-          <p>{t('shops.timings')}: {shop.timings.open} - {shop.timings.close}</p>
+          <p>{t('shops.timings')}: {shop.timings?.open} - {shop.timings?.close}</p>
           <p>
             {t('shops.holidays')}: {shop.holidays?.length ? shop.holidays.join(', ') : t('shops.none')}
           </p>
