@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import Spinner from '../components/Spinner';
+import ShopCard from '../components/ShopCard';
 
 export default function Favourites() {
   const { t } = useTranslation();
@@ -10,17 +11,44 @@ export default function Favourites() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  const load = () => {
-    setLoading(true);
-    setError(false);
-    api
-      .get('/users/favourites')
-      .then((res) => setShops(res.data.favourites))
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+  const fetchFavourites = async () => {
+    try {
+      const res = await api.get('/users/favourites');
+      setShops(res.data.favourites || []);
+      setError(false);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  useEffect(load, []);
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/users/favourites')
+      .then((res) => {
+        if (active) {
+          setShops(res.data.favourites || []);
+          setError(false);
+        }
+      })
+      .catch(() => {
+        if (active) setError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setError(false);
+    fetchFavourites();
+  };
 
   const remove = async (id) => {
     try {
@@ -31,30 +59,52 @@ export default function Favourites() {
     }
   };
 
-  if (loading) return <Spinner />;
+  if (loading) return <Spinner label={t('common.loading')} />;
 
   return (
-    <div className="p-4 sm:p-6 max-w-2xl mx-auto space-y-3">
-      <h1 className="text-2xl font-bold">{t('fav.title')}</h1>
+    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 space-y-4">
+      <div>
+        <h1 className="text-2xl font-extrabold text-slate-900">{t('fav.title')}</h1>
+        <p className="mt-1 text-sm text-slate-600">{t('fav.subtitle')}</p>
+      </div>
+
       {error && (
-        <p className="bg-red-100 text-red-700 p-2 rounded text-sm">
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {t('common.error')}{' '}
-          <button onClick={load} className="underline">{t('common.retry')}</button>
-        </p>
-      )}
-      {!error && shops.length === 0 && <p className="text-gray-500 text-sm">{t('fav.empty')}</p>}
-      {shops.map((s) => (
-        <div key={s._id} className="bg-white rounded shadow p-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="font-bold">{s.name}</h3>
-            <p className="text-xs text-gray-500">{s.address}</p>
-          </div>
-          <div className="flex gap-3 text-sm">
-            <Link to={`/shop/${s._id}`} className="text-green-700 underline">{t('fav.view')}</Link>
-            <button onClick={() => remove(s._id)} className="text-red-600 underline">{t('fav.remove')}</button>
-          </div>
+          <button type="button" onClick={retryLoad} className="font-bold underline ml-1">
+            {t('common.retry')}
+          </button>
         </div>
-      ))}
+      )}
+
+      {!error && shops.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center space-y-3">
+          <p className="text-sm text-slate-600">{t('fav.empty')}</p>
+          <Link
+            to="/"
+            className="inline-block rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+          >
+            {t('fav.explore')}
+          </Link>
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {shops.map((s) => (
+          <div key={s._id} className="space-y-1.5">
+            <ShopCard shop={s} />
+            <div className="flex justify-end px-1">
+              <button
+                type="button"
+                onClick={() => remove(s._id)}
+                className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline"
+              >
+                {t('fav.remove')}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

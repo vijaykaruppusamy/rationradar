@@ -3,28 +3,34 @@ const Stock = require('../models/Stock');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
 const Report = require('../models/Report');
+const {
+  ITEMS,
+  STATUSES,
+  NOTIF_COOLDOWN_MS,
+  REPORT_THRESHOLD,
+  REPORT_WINDOW_MS,
+} = require('../utils/constants');
 
-const ITEMS = ['rice', 'sugar', 'dal', 'oil', 'wheat'];
-const STATUSES = ['available', 'low', 'out'];
-
-// Helper: owner's shop
 const getOwnerShop = (userId) => Shop.findOne({ owner: userId });
 
-// Helper: tell favourite users that stock arrived (with 30 min spam prevention)
+/**
+ * Notify users who favourited this shop when stock arrives, skipping duplicates within 30 minutes.
+ */
 const notifyFavourites = async (shop, items) => {
+  if (!items.length) return { notified: 0, cooldownActive: false };
+
   const users = await User.find({ favouriteShops: shop._id }).select('_id');
-  if (!users.length) return 0;
+  if (!users.length) return { notified: 0, cooldownActive: false };
 
   const message = `${shop.name}: ${items.join(', ')} stock vandhuduchu!`;
 
-  // Skip if same message was already sent in the last 30 minutes
-  const since = new Date(Date.now() - 30 * 60 * 1000);
+  const since = new Date(Date.now() - NOTIF_COOLDOWN_MS);
   const recent = await Notification.findOne({
     shop: shop._id,
     message,
     createdAt: { $gte: since },
   });
-  if (recent) return 0;
+  if (recent) return { notified: 0, cooldownActive: true };
 
   await Notification.insertMany(
     users.map((u) => ({
@@ -35,11 +41,17 @@ const notifyFavourites = async (shop, items) => {
       items,
     }))
   );
-  return users.length;
+  return { notified: users.length, cooldownActive: false };
 };
 
-// PUT /api/stock/my  (owner) - update one or many items
-// body: { "items": [ { "item": "rice", "status": "available" }, ... ] }
+const parseQuantity = (raw) => {
+  if (raw === undefined || raw === null || raw === '') return null;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 0) return Number.NaN;
+  return Math.round(num * 100) / 100;
+};
+
+// PUT /api/stock/my (owner) - update one or many items
 exports.updateStock = async (req, res) => {
   try {
     const shop = await getOwnerShop(req.user._id);
@@ -50,6 +62,7 @@ exports.updateStock = async (req, res) => {
       return res.status(400).json({ message: 'items array is required' });
     }
 
+    const parsedItems = [];
     for (const i of items) {
       if (!ITEMS.includes(i.item)) {
         return res.status(400).json({ message: `Invalid item: ${i.item}` });
@@ -57,27 +70,34 @@ exports.updateStock = async (req, res) => {
       if (!STATUSES.includes(i.status)) {
         return res.status(400).json({ message: `Invalid status for ${i.item}` });
       }
+      const quantity = parseQuantity(i.quantity);
+      if (Number.isNaN(quantity)) {
+        return res.status(400).json({ message: `Invalid quantity for ${i.item}` });
+      }
+      parsedItems.push({ item: i.item, status: i.status, quantity, hasQuantity: i.quantity !== undefined });
     }
 
-    // Find which items just became available (for notification)
     const existing = await Stock.find({ shop: shop._id });
     const prev = {};
     existing.forEach((s) => (prev[s.item] = s.status));
-    const newlyAvailable = items
+
+    const newlyAvailable = parsedItems
       .filter((i) => i.status === 'available' && prev[i.item] !== 'available')
       .map((i) => i.item);
 
     await Promise.all(
-      items.map((i) =>
-        Stock.findOneAndUpdate(
+      parsedItems.map((i) => {
+        const updateDoc = { status: i.status };
+        if (i.hasQuantity) updateDoc.quantity = i.quantity;
+        return Stock.findOneAndUpdate(
           { shop: shop._id, item: i.item },
-          { status: i.status, quantity: i.quantity },
+          updateDoc,
           { upsert: true, new: true, setDefaultsOnInsert: true }
-        )
-      )
+        );
+      })
     );
 
-    const availableItems = items.filter((i) => i.status === 'available').map((i) => i.item);
+    const availableItems = parsedItems.filter((i) => i.status === 'available').map((i) => i.item);
     if (availableItems.length) {
       await Report.updateMany(
         { shop: shop._id, item: { $in: availableItems }, type: 'out_of_stock', resolved: false },
@@ -85,27 +105,26 @@ exports.updateStock = async (req, res) => {
       );
     }
 
-    let notified = 0;
+    let notifResult = { notified: 0, cooldownActive: false };
     if (newlyAvailable.length && shop.verified) {
-      notified = await notifyFavourites(shop, newlyAvailable);
+      notifResult = await notifyFavourites(shop, newlyAvailable);
     }
 
     const stock = await Stock.find({ shop: shop._id });
-    res.json({ stock, notified });
+    res.json({ stock, notified: notifResult.notified, cooldownActive: notifResult.cooldownActive });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 };
 
 // POST /api/stock/my/arrived (owner) - "new stock arrived" button
-// body (optional): { "items": ["rice","sugar"] }  (default: all items)
 exports.stockArrived = async (req, res) => {
   try {
     const shop = await getOwnerShop(req.user._id);
     if (!shop) return res.status(404).json({ message: 'No shop found for this owner' });
 
     const items = (req.body && req.body.items) || ITEMS;
-    if (!Array.isArray(items) || !items.every((i) => ITEMS.includes(i))) {
+    if (!Array.isArray(items) || items.length === 0 || !items.every((i) => ITEMS.includes(i))) {
       return res.status(400).json({ message: 'Invalid items list' });
     }
 
@@ -124,9 +143,17 @@ exports.stockArrived = async (req, res) => {
       { resolved: true }
     );
 
-    const notified = shop.verified ? await notifyFavourites(shop, items) : 0;
+    const notifResult = shop.verified
+      ? await notifyFavourites(shop, items)
+      : { notified: 0, cooldownActive: false };
+
     const stock = await Stock.find({ shop: shop._id });
-    res.json({ message: 'Stock arrival announced', stock, notified });
+    res.json({
+      message: 'Stock arrival announced',
+      stock,
+      notified: notifResult.notified,
+      cooldownActive: notifResult.cooldownActive,
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -151,20 +178,41 @@ exports.getShopStock = async (req, res) => {
     if (!shop || !shop.verified) {
       return res.status(404).json({ message: 'Shop not found' });
     }
-    const rows = await Stock.find({ shop: shop._id });
+
+    const since = new Date(Date.now() - REPORT_WINDOW_MS);
+    const [rows, openReports] = await Promise.all([
+      Stock.find({ shop: shop._id }),
+      Report.aggregate([
+        {
+          $match: {
+            shop: shop._id,
+            type: 'out_of_stock',
+            resolved: false,
+            createdAt: { $gte: since },
+          },
+        },
+        { $group: { _id: '$item', users: { $addToSet: '$user' } } },
+        { $project: { count: { $size: '$users' } } },
+      ]),
+    ]);
+
     const byItem = {};
     rows.forEach((r) => (byItem[r.item] = r));
 
-    // Always return all 5 items (default: out, never updated)
+    const reportsByItem = {};
+    openReports.forEach((r) => (reportsByItem[r._id] = r.count));
+
     const stock = ITEMS.map((item) => ({
       item,
       status: byItem[item] ? byItem[item].status : 'out',
+      quantity: byItem[item]?.quantity ?? null,
       lastUpdated: byItem[item] ? byItem[item].updatedAt : null,
+      reportCount: reportsByItem[item] || 0,
+      threshold: REPORT_THRESHOLD,
     }));
 
     res.json({ shop: { id: shop._id, name: shop.name }, stock });
   } catch (err) {
-    console.error('getShopStock error:', err);
     if (err.name === 'CastError') {
       return res.status(400).json({ message: 'Invalid shop id' });
     }

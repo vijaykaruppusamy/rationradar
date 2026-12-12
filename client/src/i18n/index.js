@@ -4,6 +4,7 @@ import en from './en.json';
 import ta from './ta.json';
 
 const saved = localStorage.getItem('lang') || 'en';
+document.documentElement.lang = saved;
 
 i18n.use(initReactI18next).init({
   resources: {

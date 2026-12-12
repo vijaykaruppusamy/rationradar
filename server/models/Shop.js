@@ -25,5 +25,6 @@ const shopSchema = new mongoose.Schema(
 );
 
 shopSchema.index({ location: '2dsphere' });
+shopSchema.index({ verified: 1, area: 1 });
 
 module.exports = mongoose.model('Shop', shopSchema);

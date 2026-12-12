@@ -2,8 +2,7 @@ const Shop = require('../models/Shop');
 const Stock = require('../models/Stock');
 const Report = require('../models/Report');
 const User = require('../models/User');
-
-const ITEMS = ['rice', 'sugar', 'dal', 'oil', 'wheat'];
+const { ITEMS } = require('../utils/constants');
 
 // GET /api/analytics/owner
 exports.ownerAnalytics = async (req, res) => {
@@ -20,18 +19,18 @@ exports.ownerAnalytics = async (req, res) => {
       summary[byItem[i] || 'out'] += 1;
     });
 
-    const [openReports, totalReports] = await Promise.all([
+    const [openReports, totalReports, favourites] = await Promise.all([
       Report.countDocuments({ shop: shop._id, resolved: false }),
       Report.countDocuments({ shop: shop._id }),
+      User.countDocuments({ favouriteShops: shop._id }),
     ]);
-
-    const favourites = await User.countDocuments({ favouriteShops: shop._id });
 
     res.json({
       views: shop.viewCount,
       openReports,
       totalReports,
       favourites,
+      verified: shop.verified,
       stockSummary: summary,
     });
   } catch (err) {
@@ -42,19 +41,37 @@ exports.ownerAnalytics = async (req, res) => {
 // GET /api/analytics/admin
 exports.adminAnalytics = async (req, res) => {
   try {
-    const [totalShops, verifiedShops, customers, owners, openReports] = await Promise.all([
-      Shop.countDocuments(),
-      Shop.countDocuments({ verified: true }),
-      User.countDocuments({ role: 'customer' }),
-      User.countDocuments({ role: 'owner' }),
-      Report.countDocuments({ resolved: false }),
-    ]);
+    const [totalShops, verifiedShops, customers, owners, openReports, verifiedShopIds] =
+      await Promise.all([
+        Shop.countDocuments(),
+        Shop.countDocuments({ verified: true }),
+        User.countDocuments({ role: 'customer' }),
+        User.countDocuments({ role: 'owner' }),
+        Report.countDocuments({ resolved: false }),
+        Shop.find({ verified: true }).distinct('_id'),
+      ]);
 
     const areaAgg = await Shop.aggregate([
-      { $group: { _id: { $ifNull: ['$area', 'Unknown'] }, count: { $sum: 1 } } },
+      {
+        $project: {
+          cleanArea: {
+            $let: {
+              vars: { trimmed: { $trim: { input: { $ifNull: ['$area', ''] } } } },
+              in: { $cond: [{ $eq: ['$$trimmed', ''] }, 'Other', '$$trimmed'] },
+            },
+          },
+        },
+      },
+      { $group: { _id: '$cleanArea', count: { $sum: 1 } } },
       { $sort: { count: -1 } },
       { $limit: 10 },
     ]);
+
+    const stockRows = await Stock.find({ shop: { $in: verifiedShopIds } }).select('status').lean();
+    const stockSummary = { available: 0, low: 0, out: 0 };
+    stockRows.forEach((r) => {
+      if (stockSummary[r.status] !== undefined) stockSummary[r.status] += 1;
+    });
 
     res.json({
       totalShops,
@@ -63,6 +80,7 @@ exports.adminAnalytics = async (req, res) => {
       customers,
       owners,
       openReports,
+      stockSummary,
       areas: areaAgg.map((a) => ({ area: a._id, count: a.count })),
     });
   } catch (err) {

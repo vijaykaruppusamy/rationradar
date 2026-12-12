@@ -1,14 +1,14 @@
 const Report = require('../models/Report');
 const Shop = require('../models/Shop');
 const Stock = require('../models/Stock');
-
-const ITEMS = ['rice', 'sugar', 'dal', 'oil', 'wheat'];
-const TYPES = ['out_of_stock', 'available', 'wrong_info'];
-const THRESHOLD = 3; // distinct users needed to auto-mark "out"
-const WINDOW_MS = 24 * 60 * 60 * 1000; // reports older than 24h are ignored
+const {
+  ITEMS,
+  REPORT_TYPES,
+  REPORT_THRESHOLD,
+  REPORT_WINDOW_MS,
+} = require('../utils/constants');
 
 // POST /api/reports (customer)
-// body: { "shopId": "...", "item": "rice", "type": "out_of_stock" }
 exports.createReport = async (req, res) => {
   try {
     const { shopId, item, type } = req.body || {};
@@ -19,8 +19,8 @@ exports.createReport = async (req, res) => {
     if (!ITEMS.includes(item)) {
       return res.status(400).json({ message: `Invalid item: ${item}` });
     }
-    if (!TYPES.includes(type)) {
-      return res.status(400).json({ message: `type must be one of: ${TYPES.join(', ')}` });
+    if (!REPORT_TYPES.includes(type)) {
+      return res.status(400).json({ message: `type must be one of: ${REPORT_TYPES.join(', ')}` });
     }
 
     const shop = await Shop.findById(shopId);
@@ -28,7 +28,7 @@ exports.createReport = async (req, res) => {
       return res.status(404).json({ message: 'Shop not found' });
     }
 
-    const since = new Date(Date.now() - WINDOW_MS);
+    const since = new Date(Date.now() - REPORT_WINDOW_MS);
 
     // Same user, same shop, same item, same type, last 24h => block
     const duplicate = await Report.findOne({
@@ -45,7 +45,6 @@ exports.createReport = async (req, res) => {
 
     await Report.create({ shop: shop._id, user: req.user._id, item, type });
 
-    // Auto "out" logic
     let autoMarkedOut = false;
     let reportCount = 0;
 
@@ -60,7 +59,7 @@ exports.createReport = async (req, res) => {
       const users = await Report.distinct('user', filter);
       reportCount = users.length;
 
-      if (reportCount >= THRESHOLD) {
+      if (reportCount >= REPORT_THRESHOLD) {
         await Stock.findOneAndUpdate(
           { shop: shop._id, item },
           { status: 'out' },
@@ -74,7 +73,7 @@ exports.createReport = async (req, res) => {
     res.status(201).json({
       message: 'Report submitted',
       reportCount,
-      threshold: THRESHOLD,
+      threshold: REPORT_THRESHOLD,
       autoMarkedOut,
     });
   } catch (err) {
@@ -98,6 +97,45 @@ exports.getMyShopReports = async (req, res) => {
 
     res.json({ count: reports.length, reports });
   } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// GET /api/reports/admin (admin) - open reports across all shops
+exports.getAdminReports = async (req, res) => {
+  try {
+    const reports = await Report.find({ resolved: false })
+      .populate('shop', 'name shopCode area')
+      .populate('user', 'name phone')
+      .sort({ createdAt: -1 })
+      .limit(100);
+
+    res.json({ count: reports.length, reports });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// PATCH /api/reports/:id/resolve (owner of that shop or admin)
+exports.resolveReport = async (req, res) => {
+  try {
+    const report = await Report.findById(req.params.id);
+    if (!report) return res.status(404).json({ message: 'Report not found' });
+
+    if (req.user.role === 'owner') {
+      const shop = await Shop.findOne({ owner: req.user._id });
+      if (!shop || String(shop._id) !== String(report.shop)) {
+        return res.status(403).json({ message: 'Not allowed to resolve this report' });
+      }
+    }
+
+    report.resolved = true;
+    await report.save();
+    res.json({ message: 'Report marked as resolved', report });
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return res.status(400).json({ message: 'Invalid report id' });
+    }
     res.status(500).json({ message: err.message });
   }
 };

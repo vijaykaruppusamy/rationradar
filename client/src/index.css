@@ -1,5 +1,32 @@
 @import "tailwindcss";
 
-body {
-  font-family: 'Noto Sans Tamil', system-ui, sans-serif;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  button:not(:disabled),
+  a,
+  select,
+  input[type='checkbox'],
+  input[type='radio'] {
+    cursor: pointer;
+  }
+}
+
+/* Keep Leaflet controls comfortably below sticky navigation and dropdown menus */
+.leaflet-container {
+  z-index: 1;
+  font-family: inherit;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 0.875rem;
+  box-shadow: 0 10px 25px -5px rgb(15 23 42 / 0.15);
 }

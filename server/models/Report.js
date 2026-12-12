@@ -11,4 +11,6 @@ const reportSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+reportSchema.index({ shop: 1, item: 1, type: 1, resolved: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Report', reportSchema);
