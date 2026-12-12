@@ -24,7 +24,11 @@ const allowedOrigins = process.env.CLIENT_URL
       .filter(Boolean)
   : null;
 
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 app.use(
   cors({
     origin: (origin, callback) => {
